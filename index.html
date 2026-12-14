@@ -1,0 +1,246 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="robots" content="noindex, nofollow">
+  <title>올영 클린노트</title>
+  <link rel="preconnect" href="https://gxadzvoakyegtphvbyoy.supabase.co" crossorigin>
+  <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
+  <link rel="manifest" href="manifest.webmanifest?v=2">
+  <meta name="application-name" content="클린노트">
+  <meta name="apple-mobile-web-app-title" content="클린노트">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="theme-color" content="#ffffff">
+  <link rel="icon" type="image/png" sizes="32x32" href="icons/favicon-32.png">
+  <link rel="apple-touch-icon" sizes="180x180" href="icons/apple-touch-icon.png">
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
+  <link rel="stylesheet" href="style.css?v=20261214i">
+</head>
+<body>
+
+<!-- 첫 접속 -->
+<section id="loading-view" class="full-view">
+  <div class="splash">
+    <img class="splash-icon" src="icons/icon-192.png" alt="">
+    <b class="splash-name">올영 클린노트</b>
+    <span class="splash-bar"><i></i></span>
+  </div>
+</section>
+
+<!-- 로그인 -->
+<section id="login-view" class="full-view" hidden>
+  <form id="login-form" class="login-card" autocomplete="on">
+    <div class="brand"><img class="brand-icon" src="icons/icon-192.png" alt=""><b class="app-name">올영 클린노트</b></div>
+    <label>아이디<input id="login-id" name="username" autocomplete="username" autocapitalize="none" required></label>
+    <label>비밀번호<input id="login-pw" name="password" type="password" autocomplete="current-password" required></label>
+    <p id="login-error" class="error" hidden></p>
+    <button class="btn primary big" type="submit">로그인</button>
+    <p class="muted small">계정은 담당 매니저에게 받으세요.</p>
+  </form>
+</section>
+
+<!-- 앱 -->
+<section id="app-view" hidden>
+  <header class="topbar">
+    <div class="tb-left"><b class="app-name">올영 클린노트</b></div>
+    <div class="tb-right"><span id="user-name"></span><button id="logout-btn" class="btn ghost sm" type="button">로그아웃</button></div>
+  </header>
+
+  <nav id="tabs" class="tabs" hidden>
+    <button class="tab" data-view="status">현황</button>
+    <button class="tab" data-view="check">체크리스트</button>
+    <button class="tab" data-view="items">항목</button>
+    <button class="tab" data-view="branches">지점</button>
+    <button class="tab" data-view="staff">직원</button>
+    <button class="tab" data-view="photos">사진</button>
+  </nav>
+
+  <main class="container">
+
+    <!-- 체크리스트 -->
+    <div id="view-check" class="view">
+      <div class="hero">
+        <div>
+          <div id="ck-branch" class="hero-title"></div>
+          <div id="ck-date-label" class="hero-sub"></div>
+          <div id="ck-meta" class="hero-meta"></div>
+        </div>
+        <div class="ring" id="ck-ring"><svg viewBox="0 0 36 36"><circle class="bg" cx="18" cy="18" r="15.9"/><circle class="fg" id="ck-ring-fg" cx="18" cy="18" r="15.9"/></svg><span id="ck-pct">0%</span></div>
+      </div>
+      <div class="filters" id="ck-filters" hidden>
+        <label id="ck-branch-wrap">지점<select id="ck-branch-sel"></select></label>
+        <label>날짜<span class="daynav"><button type="button" class="btn sm" data-nav="ck-date" data-d="-1" aria-label="전날">‹</button><input type="date" id="ck-date"><button type="button" class="btn sm" data-nav="ck-date" data-d="1" aria-label="다음 날">›</button></span></label>
+      </div>
+      <div id="ck-shifts" class="seg" hidden></div>
+      <div id="ck-floors" class="floor-tabs" hidden></div>
+      <p id="ck-floor-note" class="notice" hidden></p>
+      <div id="ck-list"></div>
+      <input type="file" id="photo-input" accept="image/*" capture="environment" hidden>
+      <p id="ck-empty" class="empty" hidden>등록된 점검 항목이 없습니다.<br>매니저에게 문의하세요.</p>
+    </div>
+
+    <!-- 현황 (매니저) -->
+    <div id="view-status" class="view" hidden>
+      <p id="st-photo-note" class="notice row-note" hidden><span>지난주까지의 사진(체크 <b id="st-photo-cnt"></b>건)이 서버에 남아 있습니다. PC에 보관하고 정리해 주세요.</span><button id="st-photo-go" class="btn sm" type="button">사진 정리</button></p>
+      <div class="card">
+        <div class="card-head"><h2>지점 현황</h2></div>
+        <div class="filters">
+          <label>날짜<span class="daynav"><button type="button" class="btn sm" data-nav="st-date" data-d="-1" aria-label="전날">‹</button><input type="date" id="st-date"><button type="button" class="btn sm" data-nav="st-date" data-d="1" aria-label="다음 날">›</button></span></label>
+        </div>
+        <div class="stat-chips" id="st-chips"></div>
+        <div id="st-list" class="st-list"></div>
+      </div>
+    </div>
+
+    <!-- 항목 관리 (매니저) -->
+    <div id="view-items" class="view" hidden>
+      <div class="card">
+        <div class="card-head"><h2>점검 항목 관리</h2></div>
+        <div class="filters">
+          <label>지점<select id="it-branch"></select></label>
+          <span class="grow"></span>
+          <label>항목 복사해 오기<select id="it-copy-from"></select></label>
+          <button id="it-copy-btn" class="btn" type="button">복사</button>
+        </div>
+        <div class="filters"><div id="it-shifts" class="seg" hidden></div><label id="it-floor-wrap" hidden>층별로 보기<select id="it-floor"></select></label></div>
+        <form id="it-add" class="inline-form">
+          <input id="it-area" placeholder="구역 (예: 화장실)" maxlength="30" list="it-areas">
+          <datalist id="it-areas"></datalist>
+          <input id="it-title" placeholder="점검 항목 (예: 세면대 물기 제거)" maxlength="100" required class="grow">
+          <label class="chk nowrap"><input type="checkbox" id="it-photo" checked> 사진 필수</label>
+          <button class="btn primary" type="submit">추가</button>
+        </form>
+        <ul id="it-list" class="item-admin"></ul>
+        <p id="it-empty" class="empty" hidden></p>
+      </div>
+    </div>
+
+    <!-- 지점 (매니저) -->
+    <div id="view-branches" class="view" hidden>
+      <div class="card">
+        <div class="card-head"><h2>지점 관리</h2></div>
+        <form id="br-add" class="inline-form">
+          <input id="br-name" placeholder="지점 이름" maxlength="40" required class="grow">
+          <button class="btn primary" type="submit">지점 추가</button>
+        </form>
+        <div class="table-wrap"><table class="tbl stack" id="br-table">
+          <thead><tr><th>지점</th><th>층</th><th>오전·오후</th><th>직원</th><th>항목</th><th>사용</th><th></th></tr></thead>
+          <tbody></tbody>
+        </table></div>
+      </div>
+    </div>
+
+    <!-- 직원 (매니저) -->
+    <div id="view-staff" class="view" hidden>
+      <div class="card">
+        <div class="card-head"><h2>직원 등록</h2></div>
+        <form id="sf-add" class="inline-form wrap">
+          <input id="sf-name" placeholder="이름" maxlength="30" required>
+          <input id="sf-id" placeholder="아이디 (영문·숫자)" maxlength="30" required autocapitalize="none">
+          <input id="sf-pw" placeholder="초기 비밀번호 (8자 이상)" minlength="8" required>
+          <select id="sf-role"><option value="worker">근무자</option><option value="admin">매니저</option></select>
+          <select id="sf-branch"></select>
+          <select id="sf-shift" hidden><option value="">근무 시간대</option><option value="am">오전</option><option value="pm">오후</option></select>
+          <button id="sf-floors" class="btn" type="button" hidden>담당 층: 전체</button>
+          <button class="btn primary" type="submit">등록</button>
+        </form>
+        <div class="drop-zone">
+          <span>여러 명은 엑셀로 한 번에 등록</span>
+          <button id="bk-tpl" class="btn sm" type="button">양식 내려받기</button>
+          <label class="btn sm">엑셀 업로드<input id="bk-file" type="file" accept=".xlsx,.xls,.csv" hidden></label>
+        </div>
+        <div id="bk-box" hidden>
+          <div class="table-wrap"><table class="tbl" id="bk-table">
+            <thead><tr><th>이름</th><th>아이디</th><th>지점</th><th>권한</th><th>시간대</th><th>담당 층</th><th>확인</th></tr></thead><tbody></tbody>
+          </table></div>
+          <div class="row-end"><button id="bk-cancel" class="btn" type="button">닫기</button><button id="bk-run" class="btn primary" type="button">등록</button></div>
+        </div>
+      </div>
+      <div class="card">
+        <div class="card-head"><h2>직원 목록 <span id="sf-count" class="hcnt"></span></h2>
+          <label class="chk"><input type="checkbox" id="sf-retired"> 퇴사자 보기</label></div>
+        <div class="filters">
+          <label>지점<select id="sf-filter"></select></label>
+          <label class="grow">검색<input id="sf-q" placeholder="이름·아이디"></label>
+        </div>
+        <div class="table-wrap"><table class="tbl stack" id="sf-table">
+          <thead><tr><th>이름 · 아이디</th><th>지점</th><th>시간대</th><th>담당 층</th><th>권한</th><th>최근 로그인</th><th></th></tr></thead>
+          <tbody></tbody>
+        </table></div>
+      </div>
+    </div>
+
+    <!-- 사진 보관 (매니저): 일주일 단위로 PC에 내려받은 뒤 서버에서 삭제 -->
+    <div id="view-photos" class="view" hidden>
+      <div class="card">
+        <div class="card-head"><h2>사진 보관</h2><span id="ph-total" class="hcnt"></span></div>
+        <div id="ph-weeks" class="week-list"></div>
+      </div>
+      <div class="card" id="ph-detail" hidden>
+        <div class="card-head"><h2 id="ph-title"></h2></div>
+        <div class="filters">
+          <label>지점<select id="ph-branch"></select></label>
+          <span class="grow"></span>
+        </div>
+        <p id="ph-info" class="notice"></p>
+        <div class="row-end left">
+          <button id="ph-download" class="btn primary" type="button">1. PC로 내려받기 (엑셀)</button>
+          <button id="ph-delete" class="btn dark" type="button" disabled>2. 서버에서 삭제</button>
+        </div>
+      </div>
+    </div>
+
+  </main>
+</section>
+
+<!-- 사진 크게 보기 -->
+<dialog id="photo-dialog" class="photo-dialog">
+  <div class="dialog-body">
+    <p id="pv-title"></p>
+    <div class="pv-stage">
+      <img id="pv-img" alt="완료 사진">
+      <button id="pv-prev" class="pv-nav prev" type="button" aria-label="이전 사진">‹</button>
+      <button id="pv-next" class="pv-nav next" type="button" aria-label="다음 사진">›</button>
+      <span id="pv-count" class="pv-count"></span>
+    </div>
+    <div class="row-end"><button id="pv-del" class="btn ghost danger" type="button">삭제</button><span class="grow"></span><button id="pv-retake" class="btn" type="button">다시 찍기</button><button id="pv-close" class="btn primary" type="button">닫기</button></div>
+  </div>
+</dialog>
+
+<!-- 여러 개 고르기 (담당 층·적용 층) -->
+<dialog id="pick-dialog">
+  <form id="pick-form" class="dialog-body" method="dialog">
+    <p id="pick-title"></p>
+    <div id="pick-body" class="pick-list"></div>
+    <div class="row-end"><button id="pick-cancel" class="btn" type="button">취소</button><button class="btn primary" type="submit">저장</button></div>
+  </form>
+</dialog>
+
+<!-- 층 관리 -->
+<dialog id="floor-dialog">
+  <div class="dialog-body">
+    <p id="fl-title"></p>
+    <ul id="fl-list" class="item-admin"></ul>
+    <form id="fl-add" class="inline-form"><input id="fl-name" placeholder="층 이름 (예: B1, 2층)" maxlength="20" required class="grow"><button class="btn primary" type="submit">추가</button></form>
+    <div class="row-end"><button id="fl-close" class="btn" type="button">닫기</button></div>
+  </div>
+</dialog>
+
+<!-- 알림·확인·입력 창 -->
+<dialog id="ui-dialog">
+  <form id="ui-form" class="dialog-body" method="dialog">
+    <p id="ui-msg"></p>
+    <label id="ui-label" class="small" hidden></label>
+    <input id="ui-input" hidden>
+    <div class="row-end"><button id="ui-cancel" class="btn" type="button">취소</button><button id="ui-ok" class="btn primary" type="submit">확인</button></div>
+  </form>
+</dialog>
+
+<div id="busy" hidden><div class="busy-card"><span class="busy-ring"><img src="icons/icon-192.png" alt=""></span><p id="busy-text">처리 중입니다...</p></div></div>
+
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
+<script src="config.js?v=20261214i"></script>
+<script src="app.js?v=20261214i"></script>
+</body>
+</html>
