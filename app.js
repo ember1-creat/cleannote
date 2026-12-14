@@ -380,7 +380,7 @@
           const canAdd = edit && ps.length < MAX_PHOTOS;
           return `<div class="ck-item${c ? ' on' : ''}${pending.has(k) ? ' busy' : ''}" data-id="${i.id}" role="checkbox" aria-checked="${!!c}" tabindex="0">
             <span class="box"></span>
-            <div class="txt"><div class="t">${esc(i.title)}${i.photo_required && !c ? ' <span class="cam-tag">사진</span>' : ''}${i.days ? ` <span class="day-tag">${daysLabel(i.days)}</span>` : ''}</div>
+            <div class="txt"><div class="t">${esc(i.title)}${i.photo_required && !c ? ' <span class="cam-tag">사진</span>' : ''}${i.days && !['평일', '매일'].includes(daysLabel(i.days)) ? ` <span class="day-tag">${daysLabel(i.days)}</span>` : ''}</div>
               ${c ? `<div class="who">${esc(c.checked_by_name || '')} · ${timeLabel(c.checked_at)}</div>` : ''}
               ${pending.has(k) ? `<div class="saving">${pendingPhoto.has(k) ? '사진 올리는 중' : c ? '저장 중' : '해제 중'}</div>` : ''}
               ${c?.note ? `<div class="note">${esc(c.note)}</div>` : ''}
