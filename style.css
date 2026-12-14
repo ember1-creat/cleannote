@@ -367,3 +367,7 @@ select.warn { box-shadow: 0 0 0 2px var(--alert) inset; color: var(--alert); }
   #ck-list { display: grid; grid-template-columns: 1fr 1fr; column-gap: 12px; align-items: start; }
   #ck-list > .area, #ck-list > .empty { grid-column: 1 / -1; }
 }
+/* 지점 추가 칸: 너무 길지 않게 */
+#br-add { max-width: 460px; }
+#br-add input { flex: 1 1 auto; min-width: 0; }
+@media (max-width: 600px) { #br-add { max-width: none; } }
