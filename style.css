@@ -371,3 +371,6 @@ select.warn { box-shadow: 0 0 0 2px var(--alert) inset; color: var(--alert); }
 #br-add { max-width: 460px; }
 #br-add input { flex: 1 1 auto; min-width: 0; }
 @media (max-width: 600px) { #br-add { max-width: none; } }
+
+/* 요일 표시 (체크리스트) */
+.day-tag { display: inline-block; font-size: 11px; font-weight: 700; color: #3d5f8a; background: #e6eef8; border-radius: 6px; padding: 1px 6px; vertical-align: 2px; }

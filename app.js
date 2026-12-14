@@ -74,6 +74,16 @@
   const branchName = (id) => branches.find((b) => b.id === id)?.name || '-';
   // 오전·오후로 나뉜 지점: 근무자는 자기 시간대의 항목·체크·사진만 볼 수 있음 (서버 권한으로 막음)
   const SHIFT = { am: '오전', pm: '오후' };
+  // 요일: 1=월 … 7=일 (항목의 days가 비어 있으면 매일)
+  const DAYS = ['월', '화', '수', '목', '금', '토', '일'];
+  const isoDow = (ymd) => { const d = new Date(ymd + 'T00:00:00Z').getUTCDay(); return d === 0 ? 7 : d; };
+  const daysLabel = (days) => {
+    if (!days || days.length === 7) return '매일';
+    const s = [...days].sort((a, b) => a - b).join(',');
+    if (s === '1,2,3,4,5') return '평일';
+    if (s === '6,7') return '주말';
+    return [...days].sort((a, b) => a - b).map((d) => DAYS[d - 1]).join('·');
+  };
   const brSplit = (id) => !!branches.find((b) => b.id === id)?.split_shift;
   const kstHour = () => Number(new Intl.DateTimeFormat('en-US', { timeZone: 'Asia/Seoul', hour: 'numeric', hourCycle: 'h23' }).format(new Date()));
 
@@ -291,7 +301,8 @@
     ck.floors = fl.data;
     const mine = wf.data.map((r) => r.floor_id).filter((id) => ck.floors.some((f) => f.id === id));
     ck.mine = mine.length ? new Set(mine) : null;
-    ck.items = it.data;
+    const dow = isoDow(ck.date);
+    ck.items = it.data.filter((i) => !i.days || i.days.includes(dow)); // 그날 요일에 하는 항목만
     const itemIds = new Set(ck.items.map((i) => i.id)); // 나뉜 지점: 지금 보는 시간대의 체크만
     ck.checks = new Map(ch.data.filter((c) => itemIds.has(c.item_id)).map((c) => [ckKey(c.item_id, c.floor_id), c]));
     // 처음 열 때는 내 담당 층부터
@@ -369,7 +380,7 @@
           const canAdd = edit && ps.length < MAX_PHOTOS;
           return `<div class="ck-item${c ? ' on' : ''}${pending.has(k) ? ' busy' : ''}" data-id="${i.id}" role="checkbox" aria-checked="${!!c}" tabindex="0">
             <span class="box"></span>
-            <div class="txt"><div class="t">${esc(i.title)}${i.photo_required && !c ? ' <span class="cam-tag">사진</span>' : ''}</div>
+            <div class="txt"><div class="t">${esc(i.title)}${i.photo_required && !c ? ' <span class="cam-tag">사진</span>' : ''}${i.days ? ` <span class="day-tag">${daysLabel(i.days)}</span>` : ''}</div>
               ${c ? `<div class="who">${esc(c.checked_by_name || '')} · ${timeLabel(c.checked_at)}</div>` : ''}
               ${pending.has(k) ? `<div class="saving">${pendingPhoto.has(k) ? '사진 올리는 중' : c ? '저장 중' : '해제 중'}</div>` : ''}
               ${c?.note ? `<div class="note">${esc(c.note)}</div>` : ''}
@@ -718,9 +729,11 @@
     $('it-floor').innerHTML = '<option value="">모든 층</option>' + fl.map((f) => `<option value="${f.id}">${esc(f.name)}</option>`).join('');
     if ([...$('it-floor').options].some((o) => o.value === prevF)) $('it-floor').value = prevF;
     const fId = multi ? Number($('it-floor').value) || null : null;
-    itShown = data.filter((i) => (!split || i.shift === itShift) && (!fId || !i.floor_ids || i.floor_ids.includes(fId)));
+    const dId = Number($('it-day').value) || null;
+    itShown = data.filter((i) => (!split || i.shift === itShift) && (!fId || !i.floor_ids || i.floor_ids.includes(fId))
+      && (!dId || !i.days || i.days.includes(dId)));
     $('it-empty').hidden = itShown.length > 0;
-    $('it-empty').textContent = fId ? '이 층에 해당하는 항목이 없습니다.' : '항목이 없습니다. 위에서 추가하거나 다른 목록에서 복사해 오세요.';
+    $('it-empty').textContent = fId || dId ? '조건에 해당하는 항목이 없습니다.' : '항목이 없습니다. 위에서 추가하거나 다른 목록에서 복사해 오세요.';
     $('it-areas').innerHTML = [...new Set(data.map((i) => i.area).filter(Boolean))].map((a) => `<option value="${esc(a)}">`).join('');
     $('it-title').placeholder = split ? `${SHIFT[itShift]} 점검 항목 (예: 세면대 물기 제거)` : '점검 항목 (예: 세면대 물기 제거)';
     $('it-list').innerHTML = itShown.map((i, n) => `<li class="${i.is_active ? '' : 'off'}" data-id="${i.id}">
@@ -728,6 +741,7 @@
       <span class="tags">
         <button class="tag${i.photo_required ? ' on' : ''}" data-op="photo" title="눌러서 바꾸기">${i.photo_required ? '사진 필수' : '사진 선택'}</button>
         ${multi ? `<button class="tag${i.floor_ids ? ' on' : ''}" data-op="floors" title="이 항목을 점검할 층">${i.floor_ids ? esc(floorNames(i.floor_ids) || '층 없음') : '모든 층'}</button>` : ''}
+        <button class="tag${i.days ? ' on' : ''}" data-op="days" title="이 항목을 하는 요일">${daysLabel(i.days)}</button>
       </span>
       <span class="ops">
         <button class="btn sm ghost" data-op="up" ${n === 0 ? 'disabled' : ''} title="위로">▲</button>
@@ -739,6 +753,7 @@
   }
   $('it-branch').addEventListener('change', () => { $('it-floor').value = ''; loadItemsAdmin(); });
   $('it-floor').addEventListener('change', loadItemsAdmin);
+  $('it-day').addEventListener('change', loadItemsAdmin);
   $('it-shifts').addEventListener('click', (e) => {
     const b = e.target.closest('[data-shift]');
     if (!b) return;
@@ -753,7 +768,8 @@
     const sort = Math.max(0, ...adminItems.map((i) => i.sort)) + 1;
     const fId = Number($('it-floor').value) || null; // 층을 골라 보고 있으면 그 층 항목으로 추가
     const { error } = await sb.from('checklist_items').insert({ branch_id: bId, area, title, sort, photo_required: $('it-photo').checked,
-      shift: brSplit(bId) ? itShift : null, floor_ids: fId ? [fId] : null });
+      shift: brSplit(bId) ? itShift : null, floor_ids: fId ? [fId] : null,
+      days: Number($('it-day').value) ? [Number($('it-day').value)] : null }); // 요일을 골라 보고 있으면 그 요일 항목으로 추가
     if (error) { uiAlert(errMsg(error)); return; }
     $('it-title').value = ''; $('it-title').focus();
     loadItemsAdmin();
@@ -792,6 +808,12 @@
       if (sel === null) return;
       if (!sel.length) { uiAlert('층을 하나 이상 고르세요.'); return; }
       ({ error } = await sb.from('checklist_items').update({ floor_ids: sel.length === fl.length ? null : sel }).eq('id', id));
+    } else if (b.dataset.op === 'days') {
+      const sel = await pickMany(`'${it.title}' 하는 요일`, DAYS.map((d, n) => ({ value: n + 1, label: d + '요일' })),
+        it.days || [1, 2, 3, 4, 5, 6, 7], '모두 고르면 매일 하는 항목이 됩니다.');
+      if (sel === null) return;
+      if (!sel.length) { uiAlert('요일을 하나 이상 고르세요.'); return; }
+      ({ error } = await sb.from('checklist_items').update({ days: sel.length === 7 ? null : sel.map(Number).sort((a, b) => a - b) }).eq('id', id));
     } else if (b.dataset.op === 'toggle') {
       ({ error } = await sb.from('checklist_items').update({ is_active: !it.is_active }).eq('id', id));
     } else if (b.dataset.op === 'del') {
